@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Compilador de prompt para anuncios de Facebook</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --card: #ffffff; --text: #1b1f24; --muted: #5b6573;
+    --border: #d7dce3; --accent: #1f6feb; --accent-text: #ffffff; --out-bg: #0f172a; --out-text: #e2e8f0;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0e1116; --card: #161b22; --text: #e6edf3; --muted: #8b949e;
+      --border: #30363d; --accent: #3b82f6; --accent-text: #ffffff; --out-bg: #010409; --out-text: #e6edf3;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; line-height: 1.5; }
+  header { padding: 28px 20px 8px; max-width: 1200px; margin: 0 auto; }
+  h1 { margin: 0 0 4px; font-size: 1.6rem; }
+  header p { margin: 0; color: var(--muted); }
+  main { max-width: 1200px; margin: 0 auto; padding: 16px 20px 40px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 18px; }
+  .card h2 { margin: 0 0 12px; font-size: 1.05rem; }
+  label { display: block; font-weight: 600; font-size: .88rem; margin: 12px 0 4px; }
+  .hint { font-weight: 400; color: var(--muted); }
+  input[type=text], input[type=number], select, textarea {
+    width: 100%; padding: 9px 11px; border: 1px solid var(--border); border-radius: 8px;
+    background: var(--bg); color: var(--text); font: inherit;
+  }
+  textarea { resize: vertical; min-height: 64px; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 520px) { .row { grid-template-columns: 1fr; } }
+  .checks { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 4px; }
+  .checks label { font-weight: 400; margin: 0; display: flex; align-items: center; gap: 6px; }
+  .btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  button {
+    padding: 9px 16px; border-radius: 8px; border: 1px solid var(--border);
+    background: var(--card); color: var(--text); font: inherit; cursor: pointer;
+  }
+  button.primary { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+  button:hover { filter: brightness(1.08); }
+  #salida {
+    background: var(--out-bg); color: var(--out-text); border-radius: 10px; padding: 14px;
+    white-space: pre-wrap; word-wrap: break-word; font-family: ui-monospace, Menlo, Consolas, monospace;
+    font-size: .85rem; min-height: 360px; max-height: 70vh; overflow: auto; margin: 0;
+  }
+  .meta { color: var(--muted); font-size: .8rem; margin-top: 8px; }
+  .sticky { position: sticky; top: 16px; align-self: start; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Compilador de prompt para anuncios de Facebook</h1>
+  <p>Completa los campos y se arma el prompt listo para pegarlo en cualquier asistente de IA.</p>
+</header>
+
+<main>
+  <section class="card">
+    <h2>1. Datos del anuncio</h2>
+
+    <label for="producto">Producto o servicio</label>
+    <input type="text" id="producto" placeholder="Ej.: Curso online de fotografía con celular">
+
+    <label for="avatar">Cliente ideal <span class="hint">(edad, situación, deseos)</span></label>
+    <textarea id="avatar" placeholder="Ej.: Mujeres de 25 a 40 años que quieren mejorar sus fotos sin comprar cámara"></textarea>
+
+    <label for="problema">Problema principal que resuelve</label>
+    <textarea id="problema" placeholder="Ej.: Sus fotos salen oscuras y no sabe cómo editarlas"></textarea>
+
+    <label for="beneficio">Transformación o beneficio principal</label>
+    <textarea id="beneficio" placeholder="Ej.: Fotos profesionales en 7 días usando solo el teléfono"></textarea>
+
+    <label for="oferta">Oferta <span class="hint">(precio, bono, garantía, urgencia)</span></label>
+    <textarea id="oferta" placeholder="Ej.: 30 USD, bono de presets, garantía de 14 días"></textarea>
+
+    <label for="prueba">Prueba social o datos verificables <span class="hint">(solo reales)</span></label>
+    <textarea id="prueba" placeholder="Ej.: 1.200 alumnos, 4,8/5 en reseñas"></textarea>
+
+    <h2 style="margin-top:22px">2. Parámetros</h2>
+
+    <div class="row">
+      <div>
+        <label for="objetivo">Objetivo</label>
+        <select id="objetivo">
+          <option>Ventas / conversiones</option>
+          <option>Generación de leads</option>
+          <option>Tráfico a la web</option>
+          <option>Reconocimiento de marca</option>
+          <option>Mensajes (Messenger / WhatsApp)</option>
+        </select>
+      </div>
+      <div>
+        <label for="formato">Formato</label>
+        <select id="formato">
+          <option>Imagen única</option>
+          <option>Video corto</option>
+          <option>Carrusel</option>
+          <option>Historia / Reel</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="row">
+      <div>
+        <label for="tono">Tono</label>
+        <select id="tono">
+          <option>Cercano y conversacional</option>
+          <option>Profesional</option>
+          <option>Urgente</option>
+          <option>Emocional</option>
+          <option>Humorístico</option>
+          <option>Directo y sin rodeos</option>
+        </select>
+      </div>
+      <div>
+        <label for="idioma">Idioma</label>
+        <select id="idioma">
+          <option>Español neutro</option>
+          <option>Español de España</option>
+          <option>Español de México</option>
+          <option>Español de Argentina</option>
+          <option>Inglés</option>
+          <option>Portugués</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="row">
+      <div>
+        <label for="variantes">Cantidad de variantes</label>
+        <input type="number" id="variantes" min="1" max="10" value="3">
+      </div>
+      <div>
+        <label for="largo">Largo del texto principal</label>
+        <select id="largo">
+          <option>Corto (hasta 125 caracteres)</option>
+          <option selected>Medio (3 a 5 líneas)</option>
+          <option>Largo (storytelling)</option>
+        </select>
+      </div>
+    </div>
+
+    <label>Ángulos de persuasión</label>
+    <div class="checks" id="angulos">
+      <label><input type="checkbox" value="dolor / problema" checked> Dolor</label>
+      <label><input type="checkbox" value="deseo / aspiración" checked> Deseo</label>
+      <label><input type="checkbox" value="curiosidad"> Curiosidad</label>
+      <label><input type="checkbox" value="prueba social"> Prueba social</label>
+      <label><input type="checkbox" value="urgencia / escasez real"> Urgencia</label>
+      <label><input type="checkbox" value="autoridad"> Autoridad</label>
+      <label><input type="checkbox" value="comparación"> Comparación</label>
+    </div>
+
+    <label for="evitar">Palabras o promesas a evitar <span class="hint">(opcional)</span></label>
+    <input type="text" id="evitar" placeholder="Ej.: gratis, garantizado, resultados inmediatos">
+
+    <div class="btns">
+      <button class="primary" id="btnCopiar" type="button">Copiar prompt</button>
+      <button id="btnDescargar" type="button">Descargar .txt</button>
+      <button id="btnLimpiar" type="button">Limpiar campos</button>
+    </div>
+  </section>
+
+  <section class="card sticky">
+    <h2>Prompt compilado</h2>
+    <pre id="salida"></pre>
+    <div class="meta" id="meta"></div>
+  </section>
+</main>
+
+<script>
+(function () {
+  var ids = ["producto","avatar","problema","beneficio","oferta","prueba","objetivo","formato","tono","idioma","variantes","largo","evitar"];
+  var STORE = "prompt_ads_v1";
+  var el = {};
+  ids.forEach(function (i) { el[i] = document.getElementById(i); });
+  var salida = document.getElementById("salida");
+  var meta = document.getElementById("meta");
+  var angulos = document.querySelectorAll("#angulos input[type=checkbox]");
+
+  function val(id, vacio) {
+    var v = (el[id].value || "").trim();
+    return v ? v : vacio;
+  }
+
+  function compilar() {
+    var sel = [];
+    angulos.forEach(function (c) { if (c.checked) sel.push(c.value); });
+    var n = parseInt(el.variantes.value, 10);
+    if (isNaN(n) || n < 1) n = 1;
+    if (n > 10) n = 10;
+
+    var evitar = val("evitar", "");
+    var NP = "[NO PROPORCIONADO]";
+
+    var p = [];
+    p.push("# ROL");
+    p.push("Actúa como un copywriter senior especializado en publicidad de respuesta directa en Facebook e Instagram Ads.");
+    p.push("");
+    p.push("# CONTEXTO DEL NEGOCIO");
+    p.push("- Producto o servicio: " + val("producto", NP));
+    p.push("- Cliente ideal: " + val("avatar", NP));
+    p.push("- Problema que resuelve: " + val("problema", NP));
+    p.push("- Transformación o beneficio principal: " + val("beneficio", NP));
+    p.push("- Oferta: " + val("oferta", NP));
+    p.push("- Prueba social o datos verificables: " + val("prueba", "ninguna proporcionada"));
+    p.push("");
+    p.push("# TAREA");
+    p.push("Escribe " + n + " variante" + (n > 1 ? "s" : "") + " de anuncio para Facebook con estos parámetros:");
+    p.push("- Objetivo de campaña: " + el.objetivo.value);
+    p.push("- Formato del anuncio: " + el.formato.value);
+    p.push("- Tono: " + el.tono.value);
+    p.push("- Idioma: " + el.idioma.value);
+    p.push("- Largo del texto principal: " + el.largo.value);
+    p.push("- Ángulos de persuasión (usa uno distinto por variante cuando sea posible): " + (sel.length ? sel.join(", ") : "libre"));
+    p.push("");
+    p.push("# FORMATO DE SALIDA");
+    p.push("Para cada variante entrega exactamente:");
+    p.push("1. Ángulo usado");
+    p.push("2. Texto principal (primera línea con gancho que funcione antes del \"ver más\")");
+    p.push("3. Titular (máx. 40 caracteres)");
+    p.push("4. Descripción (máx. 30 caracteres)");
+    p.push("5. Llamado a la acción (elige un botón estándar de Facebook)");
+    p.push("6. Idea creativa para el " + el.formato.value.toLowerCase() + " (qué se ve y qué dice)");
+    p.push("");
+    p.push("# REGLAS");
+    p.push("- Usa solo la información dada arriba. Si falta un dato, no lo inventes: indícalo como [FALTA: dato].");
+    p.push("- No inventes cifras, testimonios, estudios ni garantías.");
+    p.push("- Cumple las políticas de publicidad de Meta: no afirmes ni insinúes atributos personales del usuario (salud, finanzas, orientación, etc.), no prometas resultados garantizados ni uses antes/después engañosos.");
+    p.push("- Escribe para una sola persona (segunda persona del singular), con lenguaje claro y concreto.");
+    if (evitar) p.push("- Evita estas palabras o promesas: " + evitar + ".");
+    p.push("- Al final, añade 3 hipótesis de prueba A/B (qué variable cambiar y por qué).");
+
+    return p.join("\n");
+  }
+
+  function actualizar() {
+    var t = compilar();
+    salida.textContent = t;
+    meta.textContent = t.length + " caracteres · aprox. " + Math.ceil(t.length / 4) + " tokens";
+    guardar();
+  }
+
+  function guardar() {
+    try {
+      var d = {};
+      ids.forEach(function (i) { d[i] = el[i].value; });
+      d._ang = [];
+      angulos.forEach(function (c) { d._ang.push(c.checked); });
+      localStorage.setItem(STORE, JSON.stringify(d));
+    } catch (e) {}
+  }
+
+  function cargar() {
+    try {
+      var raw = localStorage.getItem(STORE);
+      if (!raw) return;
+      var d = JSON.parse(raw);
+      ids.forEach(function (i) { if (d[i] !== undefined) el[i].value = d[i]; });
+      if (d._ang) angulos.forEach(function (c, k) { c.checked = !!d._ang[k]; });
+    } catch (e) {}
+  }
+
+  function copiar() {
+    var t = salida.textContent;
+    var b = document.getElementById("btnCopiar");
+    function ok() { b.textContent = "¡Copiado!"; setTimeout(function () { b.textContent = "Copiar prompt"; }, 1500); }
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(t).then(ok, fallback);
+    } else { fallback(); }
+    function fallback() {
+      var r = document.createRange();
+      r.selectNodeContents(salida);
+      var s = window.getSelection();
+      s.removeAllRanges(); s.addRange(r);
+      try { document.execCommand("copy"); ok(); } catch (e) {}
+    }
+  }
+
+  function descargar() {
+    var blob = new Blob([salida.textContent], { type: "text/plain;charset=utf-8" });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "prompt-anuncios-facebook.txt";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 500);
+  }
+
+  function limpiar() {
+    ["producto","avatar","problema","beneficio","oferta","prueba","evitar"].forEach(function (i) { el[i].value = ""; });
+    actualizar();
+  }
+
+  ids.forEach(function (i) {
+    el[i].addEventListener("input", actualizar);
+    el[i].addEventListener("change", actualizar);
+  });
+  angulos.forEach(function (c) { c.addEventListener("change", actualizar); });
+  document.getElementById("btnCopiar").addEventListener("click", copiar);
+  document.getElementById("btnDescargar").addEventListener("click", descargar);
+  document.getElementById("btnLimpiar").addEventListener("click", limpiar);
+
+  cargar();
+  actualizar();
+})();
+</script>
+</body>
+</html>
